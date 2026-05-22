@@ -212,7 +212,8 @@ export function AdminPage() {
       setSelectedMatch(null);
       setTab('rooms');
     } else {
-      setCreateMsg('Failed to create room');
+      const err = useAdminStore.getState().createRoomError;
+      setCreateMsg(err ? `Failed to create room: ${err}` : 'Failed to create room');
     }
     setCreating(false);
   };
@@ -726,7 +727,8 @@ export function AdminPage() {
                     setCreateMsg(`Test room created: ${result.match_name}. Squad sync runs in the background — refresh "All Rooms" in ~30s.`);
                     setTab('rooms');
                   } else {
-                    setCreateMsg('Failed to create test room — check the match_id and try again.');
+                    const err = useAdminStore.getState().createRoomError;
+                    setCreateMsg(err ? `Failed to create test room: ${err}` : 'Failed to create test room — check the match_id and try again.');
                   }
                 }}
                 className="btn btn-primary"

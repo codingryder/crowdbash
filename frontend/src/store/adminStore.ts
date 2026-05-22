@@ -48,6 +48,7 @@ interface AdminState {
   loading: boolean;
   matchSuggestions: UpcomingMatch[];
   fetchingMatches: boolean;
+  createRoomError: string | null;
 
   login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
@@ -121,6 +122,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   loading: false,
   matchSuggestions: [],
   fetchingMatches: false,
+  createRoomError: null,
 
   login: async (username, password) => {
     try {
@@ -159,12 +161,25 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   createRoom: async (roomData) => {
+    set({ createRoomError: null });
     try {
       const { data } = await adminApi().post('/api/admin/rooms', roomData);
       await get().fetchRooms();
       return data;
     } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response?.status === 401) get().logout();
+      let msg = 'Unknown error';
+      if (axios.isAxiosError(err)) {
+        if (err.response?.status === 401) get().logout();
+        const detail = err.response?.data?.detail;
+        if (typeof detail === 'string') msg = detail;
+        else if (Array.isArray(detail)) msg = detail.map((d) => d.msg || JSON.stringify(d)).join('; ');
+        else if (err.response) msg = `${err.response.status} ${err.response.statusText}`;
+        else msg = err.message;
+      } else if (err instanceof Error) {
+        msg = err.message;
+      }
+      console.error('[createRoom] failed:', err, '→', msg);
+      set({ createRoomError: msg });
       return null;
     }
   },
