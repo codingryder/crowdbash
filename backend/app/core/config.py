@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     UPSTASH_REDIS_URL: str
     UPSTASH_REDIS_TOKEN: str
     # Custom JWT auth (replaces Supabase)
-    JWT_SECRET: str = "crowdbash-secret-change-in-production"
+    JWT_SECRET: str
     JWT_EXPIRY_HOURS: int = 72
     # Email OTP via Resend
     RESEND_API_KEY: str = ""
@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
     # Admin
-    ADMIN_USERNAME: str = "crowdbash_admin"
-    ADMIN_PASSWORD: str = "Bash@2025!"
+    ADMIN_USERNAME: str
+    ADMIN_PASSWORD: str
     # Live voice (LiveKit). Voice stays off until all three are set.
     LIVEKIT_URL: str = ""  # wss://your-project.livekit.cloud
     LIVEKIT_API_KEY: str = ""
