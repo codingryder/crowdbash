@@ -12,7 +12,7 @@ export function useWebSocket(roomId: string | undefined) {
   const {
     setScore, setFanCount, addMessage, setActiveQuiz,
     setMatchProgress, setEditWindow, setPlayerEditWindow,
-    addMatchEvent, setPlayingXi,
+    addMatchEvent, setPlayingXi, addReaction,
   } = useRoomStore();
   const { setLeaderboard, setEditWindow: setGameEditWindow } = useGameStore();
 
@@ -35,6 +35,9 @@ export function useWebSocket(roomId: string | undefined) {
         }
         case 'chat':
           addMessage(msg.payload as ChatMessage);
+          break;
+        case 'reaction':
+          addReaction((msg.payload as { emoji: string }).emoji);
           break;
         case 'fan_count':
           setFanCount((msg.payload as { count: number }).count);
@@ -129,15 +132,20 @@ export function useWebSocket(roomId: string | undefined) {
     };
   }, [roomId]);
 
+  // Signing in mid-session: authenticate the socket that's already open.
+  const userId = useAuthStore((s) => s.user?.id);
+  useEffect(() => {
+    if (userId) wsRef.current?.authenticate();
+  }, [userId]);
+
   function sendChat(message: string) {
-    // Include user identity in the chat message
-    const user = useAuthStore.getState().user;
-    wsRef.current?.send('chat', {
-      message,
-      user_id: user?.id || '',
-      username: user ? `${user.first_name} ${user.last_name}`.trim() : 'Anonymous',
-    });
+    // The server fills in who sent it from the authenticated socket.
+    wsRef.current?.send('chat', { message });
   }
 
-  return { sendChat };
+  function sendReaction(emoji: string) {
+    wsRef.current?.send('reaction', { emoji });
+  }
+
+  return { sendChat, sendReaction };
 }

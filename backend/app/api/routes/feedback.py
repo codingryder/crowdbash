@@ -26,6 +26,7 @@ ALLOWED_CATEGORIES = {
     "rewards",
     "performance",
     "bug",
+    "abuse_report",
 }
 
 ALLOWED_SEVERITIES = {"low", "medium", "high", "critical"}

@@ -71,10 +71,11 @@ async def sitemap_xml(request: Request, db: AsyncSession = Depends(get_db)):
         ("/games", "hourly", "0.9"),
         ("/games?sport=cricket", "hourly", "0.8"),
         ("/games?sport=football", "hourly", "0.8"),
-        ("/leaderboard", "daily", "0.6"),
         ("/terms", "monthly", "0.3"),
         ("/privacy", "monthly", "0.3"),
     ]
+    if settings.FANTASY_ENABLED:
+        static_pages.append(("/leaderboard", "daily", "0.6"))
     for path, freq, prio in static_pages:
         entries.append(_url_entry(f"{base}{path}", today, freq, prio))
 

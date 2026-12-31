@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Tuple
 
+from app.core.config import settings
 from app.models.room import Room
 
 
@@ -92,7 +93,14 @@ def share_html_for_room(room: Room, frontend_url: str) -> str:
     # unfurls. Avoid any "win money / earn rewards" verbs in public-facing
     # text — vouchers are intentionally omitted from share previews and
     # only mentioned inside authenticated app surfaces.
-    if room.status == "locked":
+    if not settings.FANTASY_ENABLED:
+        if room.status == "locked":
+            desc = f"{room.match_name} is live. Tap to listen in and watch along with other fans."
+        elif room.status == "closed":
+            desc = f"{room.match_name} has finished. See the result."
+        else:
+            desc = f"Watch {room.match_name} along with other fans, live on voice. No app needed."
+    elif room.status == "locked":
         desc = (
             f"🆓 Free-to-play, skill-based fan game. {room.match_name} is "
             "live — join the fantasy room and reshuffle your power before "
@@ -117,6 +125,8 @@ def share_html_for_room(room: Room, frontend_url: str) -> str:
              .replace("<", "&lt;")
              .replace(">", "&gt;")
         )
+
+    image_alt = "Crowdbash — Live cricket & football fantasy" if settings.FANTASY_ENABLED else "Crowdbash — Live match watchalongs"
 
     fe = frontend_url.rstrip("/")
     target = f"{fe}/room/{room.id}"
@@ -143,7 +153,7 @@ def share_html_for_room(room: Room, frontend_url: str) -> str:
   <meta property="og:image" content="{image_e}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Crowdbash — Live cricket &amp; football fantasy" />
+  <meta property="og:image:alt" content="{esc(image_alt)}" />
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image" />

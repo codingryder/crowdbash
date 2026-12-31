@@ -17,6 +17,7 @@ interface RoomStore {
   playingXiAnnouncedAt: string | null;
   // Per-session dismiss for the announcement banner. Cleared on full reload.
   playingXiBannerDismissed: boolean;
+  reactions: { id: number; emoji: string }[];
 
   setSport: (sport: Sport) => void;
   setScore: (score: ScoreData) => void;
@@ -31,7 +32,12 @@ interface RoomStore {
   addMatchEvent: (event: MatchEvent) => void;
   setPlayingXi: (xi: PlayingXI | null, announcedAt: string | null) => void;
   dismissPlayingXiBanner: () => void;
+  addReaction: (emoji: string) => void;
+  /** Clear one match's data so the next room doesn't open on it. */
+  resetRoom: () => void;
 }
+
+let reactionId = 0;
 
 export const useRoomStore = create<RoomStore>((set) => ({
   sport: 'cricket',
@@ -47,6 +53,7 @@ export const useRoomStore = create<RoomStore>((set) => ({
   playingXi: null,
   playingXiAnnouncedAt: null,
   playingXiBannerDismissed: false,
+  reactions: [],
 
   setSport: (sport) => set({ sport }),
   setScore: (score) => set({ score }),
@@ -78,4 +85,7 @@ export const useRoomStore = create<RoomStore>((set) => ({
       };
     }),
   dismissPlayingXiBanner: () => set({ playingXiBannerDismissed: true }),
+  addReaction: (emoji) =>
+    set((state) => ({ reactions: [...state.reactions.slice(-30), { id: ++reactionId, emoji }] })),
+  resetRoom: () => set({ score: null, messages: [], reactions: [], fanCount: 0 }),
 }));

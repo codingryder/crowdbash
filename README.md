@@ -1,6 +1,6 @@
 # Crowdbash
 
-Live cricket watchalong platform with real-time scoring, fan chat, AI quizzes, and the Weightage Game.
+Live football and cricket watchalongs: voice rooms with a host and stage, spoiler-free sync, live scores and fan chat.
 
 ## Quick Start
 
@@ -31,6 +31,20 @@ Run `backend/migrations/001_initial_schema.sql` against your Neon PostgreSQL dat
 
 See `backend/.env.example` and `frontend/.env.example`.
 
+## Watchalong voice rooms
+
+1. Create a LiveKit Cloud project and set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` on the backend. Voice stays off until all three are set; chat and scores work without it.
+2. Set `WATCH_HOST_EMAILS` to the verified emails that may host. Hosts can host any room.
+3. Create a match room in `/admin` as before and share its link.
+
+On match day the host joins, taps **Set match clock**, and sets it again after half-time.
+
+Removals and stage roles are kept per match in Redis, with an in-process copy for chat, so run a single backend process (the WebSocket rooms already need this).
+
+## Fantasy league
+
+Hidden by default, with code and data intact. To bring it back, set `VITE_FANTASY_ENABLED=true` on the frontend and `FANTASY_ENABLED=true` on the backend.
+
 ## Architecture
 
 - **Frontend**: React 18 + Vite + TypeScript + Tailwind + Zustand
@@ -40,6 +54,7 @@ See `backend/.env.example` and `frontend/.env.example`.
 - **Auth**: Supabase Auth
 - **Cricket Data**: CricAPI
 - **Quiz AI**: Google Gemini 2.5 Flash
+- **Voice**: LiveKit
 - **Payments**: Razorpay
 
 ## Keys to Obtain Before Running

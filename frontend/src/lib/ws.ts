@@ -28,6 +28,7 @@ export class CrowdbashWebSocket {
       console.log(`[WS] Connected to room ${this.roomId}`);
       this.reconnectDelay = 2000;
       this.startPing();
+      this.authenticate();
     };
 
     this.ws.onmessage = (event) => {
@@ -51,6 +52,12 @@ export class CrowdbashWebSocket {
     this.ws.onerror = (err) => {
       console.error('[WS] Error', err);
     };
+  }
+
+  /** Tell the server who we are, so chat is posted under the real account. */
+  authenticate() {
+    const token = localStorage.getItem('crowdbash_token');
+    if (token) this.send('auth', { token });
   }
 
   send(type: string, payload: unknown = {}) {

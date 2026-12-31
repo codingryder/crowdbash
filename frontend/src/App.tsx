@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import { TopNav } from './components/layout/TopNav';
 import { Footer } from './components/layout/Footer';
 import { AuthModal } from './components/auth/AuthModal';
@@ -13,6 +13,9 @@ import { AdminPage } from './pages/AdminPage';
 import { RewardsPage } from './pages/RewardsPage';
 import { TermsPage, PrivacyPage } from './pages/LegalPages';
 import { FeedbackPage } from './pages/FeedbackPage';
+import { WatchHomePage } from './pages/WatchHomePage';
+import { WatchRoomPage } from './pages/WatchRoomPage';
+import { FANTASY_ENABLED } from './lib/features';
 
 function AppContent() {
   const location = useLocation();
@@ -25,14 +28,14 @@ function AppContent() {
       <TermsAcceptModal />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={FANTASY_ENABLED ? <HomePage /> : <WatchHomePage />} />
           <Route path="/games" element={<GamesPage />} />
           <Route path="/league/:leagueName" element={<LeaguePage />} />
-          <Route path="/room/:roomId" element={<CrowdbashRoomPage />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
-          <Route path="/leaderboard/:roomId" element={<LeaderboardPage />} />
+          <Route path="/room/:roomId" element={FANTASY_ENABLED ? <CrowdbashRoomPage /> : <WatchRoomPage />} />
+          <Route path="/leaderboard" element={FANTASY_ENABLED ? <LeaderboardPage /> : <Navigate to="/" replace />} />
+          <Route path="/leaderboard/:roomId" element={FANTASY_ENABLED ? <LeaderboardPage /> : <Navigate to="/" replace />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/rewards" element={<RewardsPage />} />
+          <Route path="/rewards" element={FANTASY_ENABLED ? <RewardsPage /> : <Navigate to="/" replace />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/feedback" element={<FeedbackPage />} />

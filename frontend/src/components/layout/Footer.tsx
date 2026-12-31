@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { FANTASY_ENABLED } from '../../lib/features';
 
 export function Footer() {
   return (
@@ -9,7 +10,9 @@ export function Footer() {
       <div className="flex flex-col items-center gap-2 text-[12px]" style={{ color: 'var(--mu)' }}>
         {/* Free-to-play emphasis */}
         <div className="text-[11px] text-center" style={{ color: 'var(--muted)' }}>
-          🆓 Crowdbash is a free-to-play, skill-based fan-engagement game · No entry fees · No real-money stakes
+          {FANTASY_ENABLED
+            ? '🆓 Crowdbash is a free-to-play, skill-based fan-engagement game · No entry fees · No real-money stakes'
+            : 'Crowdbash rooms are for fan talk only. We never stream or rebroadcast match footage or commentary.'}
         </div>
 
         {/* Brand line */}

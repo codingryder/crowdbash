@@ -92,6 +92,11 @@ def load_font(size, weight="bold"):
                     return ImageFont.truetype(path, size)
                 except Exception:
                     continue
+    # Linux (fonts-inter)
+    linux = {"regular": "Inter-Regular", "medium": "Inter-Medium", "bold": "Inter-Bold", "black": "InterDisplay-Black"}
+    path = f"/usr/share/fonts/opentype/inter/{linux[weight]}.otf"
+    if os.path.exists(path):
+        return ImageFont.truetype(path, size)
     return ImageFont.load_default()
 
 
@@ -115,12 +120,12 @@ def draw_centered(y, text, font, fill):
 draw_centered(255, "Crowdbash", font_brand, TEXT)
 
 # ── Headline (matches the homepage hero copy) ──────────────────────────────
-draw_centered(395, "Your team. Your power. Your rules.", font_h1, TEXT)
+draw_centered(395, "Never watch the match alone.", font_h1, TEXT)
 
 # ── Tagline ────────────────────────────────────────────────────────────────
 draw_centered(
     470,
-    "Live cricket & football fantasy — reshuffle power mid-match.",
+    "Live voice rooms for football and cricket fans. Free in your browser.",
     font_p,
     MUTED,
 )
@@ -145,7 +150,7 @@ def chip(x, y, label, accent):
 
 chip_y = 535
 chip_total = 0
-labels = [("Cricket", (245, 158, 11)), ("Football", (74, 158, 255))]
+labels = [("Football", (74, 158, 255)), ("Cricket", (245, 158, 11))]
 # Pre-compute widths for centering the row
 widths = [text_w(lbl, font_chip) + 44 for lbl, _ in labels]
 gap = 16
@@ -159,9 +164,9 @@ for i, (lbl, accent) in enumerate(labels):
 draw.rectangle([0, H - 40, W, H], fill=SURFACE)
 draw.text((36, H - 30), "crowdbash.codingryder.com", font=font_small, fill=MUTED)
 
-# Right side: drawn green dot + "FANTASY · LIVE" (Helvetica doesn't ship the
+# Right side: drawn green dot + "LIVE WATCHALONGS" (Helvetica doesn't ship the
 # U+25CF glyph so we draw the dot ourselves instead of letting it tofu).
-tag = "FANTASY · LIVE"
+tag = "LIVE WATCHALONGS"
 tag_w = text_w(tag, font_small)
 right_pad = 36
 tag_x = W - tag_w - right_pad

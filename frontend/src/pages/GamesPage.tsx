@@ -5,6 +5,7 @@ import type { Room } from '../types';
 import { formatMatchDate, splitTeams, teamAbbr, cricketAbbr } from '../types';
 import { ScorecardModal } from '../components/room/ScorecardModal';
 import { useSeo } from '../hooks/useSeo';
+import { FANTASY_ENABLED } from '../lib/features';
 
 interface LiveMatch {
   match_id: string;
@@ -96,7 +97,7 @@ type Tab = 'cricket' | 'football' | 'rooms';
 
 export function GamesPage() {
   const [searchParams] = useSearchParams();
-  const initialTab: Tab = searchParams.get('sport') === 'football' ? 'football' : 'cricket';
+  const initialTab: Tab = (searchParams.get('sport') || (FANTASY_ENABLED ? 'cricket' : 'football')) === 'football' ? 'football' : 'cricket';
   const [tab, setTab] = useState<Tab>(initialTab);
 
   // Live Matches state
@@ -147,14 +148,16 @@ export function GamesPage() {
   const activeSport: 'cricket' | 'football' = tab === 'football' ? 'football' : 'cricket';
 
   useSeo({
-    title:
-      tab === 'football'
+    title: !FANTASY_ENABLED
+      ? 'Live scores, fixtures and watchalong rooms | Crowdbash'
+      : tab === 'football'
         ? 'Live & upcoming fantasy football matches | Crowdbash'
         : tab === 'rooms'
           ? 'Free fantasy rooms — cricket & football leagues | Crowdbash'
           : 'Live & upcoming fantasy cricket matches | Crowdbash',
-    description:
-      tab === 'football'
+    description: !FANTASY_ENABLED
+      ? 'Live scores and fixtures for football and cricket. Join a voice room and watch along with other fans.'
+      : tab === 'football'
         ? 'Browse live and upcoming fantasy football matches across the Premier League, La Liga, Champions League and more. Pick your squad and play free.'
         : tab === 'rooms'
           ? 'Open fantasy rooms across cricket and football leagues. Free-to-play, skill-based, with live power reshuffles during the match.'
@@ -250,11 +253,12 @@ export function GamesPage() {
         <div style={{ maxWidth: 1080, margin: '0 auto' }}>
           <div className="flex items-end justify-between mb-5">
             <div>
-              <h1 style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 38, fontWeight: 900, letterSpacing: '-1.5px', marginBottom: 4 }}>Games</h1>
+              <h1 style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 38, fontWeight: 900, letterSpacing: '-1.5px', marginBottom: 4 }}>{FANTASY_ENABLED ? 'Games' : 'Matches'}</h1>
               <div className="text-[13px]" style={{ color: 'var(--muted)' }}>
-                {tab === 'cricket' && '🆓 Free to play · 🏏 Cricket — live scores & upcoming matches'}
-                {tab === 'football' && '🆓 Free to play · ⚽ Football — live scores & upcoming matches'}
-                {tab === 'rooms' && '🆓 Free to play · 🏟️ Fantasy rooms — build your team & compete'}
+                {!FANTASY_ENABLED && (tab === 'rooms' ? 'Watchalong rooms open now' : 'Live scores and upcoming matches')}
+                {FANTASY_ENABLED && tab === 'cricket' && '🆓 Free to play · 🏏 Cricket — live scores & upcoming matches'}
+                {FANTASY_ENABLED && tab === 'football' && '🆓 Free to play · ⚽ Football — live scores & upcoming matches'}
+                {FANTASY_ENABLED && tab === 'rooms' && '🆓 Free to play · 🏟️ Fantasy rooms — build your team & compete'}
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -414,7 +418,7 @@ export function GamesPage() {
             {!roomsLoading && liveRooms.length > 0 && (
               <>
                 <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '2px', color: 'var(--muted)', marginBottom: 14 }}>
-                  <span className="animate-pulse-slow" style={{ color: '#ef4444' }}>●</span> LOCKED — MATCH IN PROGRESS
+                  <span className="animate-pulse-slow" style={{ color: '#ef4444' }}>●</span> {FANTASY_ENABLED ? 'LOCKED — MATCH IN PROGRESS' : 'LIVE NOW'}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-10">
                   {liveRooms.map(r => <RoomCard key={r.id} room={r} />)}
@@ -424,7 +428,7 @@ export function GamesPage() {
 
             {!roomsLoading && upcomingRooms.length > 0 && (
               <>
-                <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '2px', color: 'var(--muted)', marginBottom: 14 }}>OPEN ROOMS — JOIN & BUILD YOUR TEAM</div>
+                <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '2px', color: 'var(--muted)', marginBottom: 14 }}>{FANTASY_ENABLED ? 'OPEN ROOMS — JOIN & BUILD YOUR TEAM' : 'UPCOMING'}</div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-10">
                   {upcomingRooms.map(r => <RoomCard key={r.id} room={r} />)}
                 </div>
@@ -435,7 +439,7 @@ export function GamesPage() {
               <div className="text-center py-20">
                 <div className="text-3xl mb-4">🏟️</div>
                 <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 18, fontWeight: 800, marginBottom: 4 }}>No rooms available</div>
-                <div className="text-[13px]" style={{ color: 'var(--muted)' }}>Fantasy game rooms will appear here when the admin creates them</div>
+                <div className="text-[13px]" style={{ color: 'var(--muted)' }}>{FANTASY_ENABLED ? 'Fantasy game rooms will appear here when the admin creates them' : 'Watchalong rooms will appear here before the next match'}</div>
               </div>
             )}
           </>
@@ -488,7 +492,7 @@ function MatchCard({ match, matchedRoom, onClick }: { match: LiveMatch; matchedR
           <div className="flex items-center gap-1.5">
             {hasRoom && (
               <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '1px', fontFamily: "'Cabinet Grotesk', sans-serif", padding: '3px 8px', borderRadius: 4, color: 'var(--green)', background: 'rgba(45,214,122,0.12)', border: '1px solid rgba(45,214,122,0.3)' }}>
-                🆓 ROOM OPEN
+                {FANTASY_ENABLED ? '🆓 ROOM OPEN' : 'ROOM OPEN'}
               </span>
             )}
             <span className="truncate" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '1.5px', fontFamily: "'Cabinet Grotesk', sans-serif", padding: '3px 8px', borderRadius: 4, maxWidth: 140, color: isCricket ? 'var(--amber)' : 'var(--blue)', background: isCricket ? 'rgba(245,158,11,0.08)' : 'rgba(59,130,246,0.08)' }}>
@@ -542,7 +546,7 @@ function MatchCard({ match, matchedRoom, onClick }: { match: LiveMatch; matchedR
               letterSpacing: '0.3px',
             }}
           >
-            🆓 {matchedRoom.status === 'locked' ? 'Enter room' : 'Join free room'} →
+            {FANTASY_ENABLED ? '🆓 ' : ''}{matchedRoom.status === 'locked' ? 'Enter room' : 'Join free room'} →
           </Link>
         ) : (
           <span style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 11, fontWeight: 700, color: 'var(--text)', opacity: 0.5 }}>
@@ -570,7 +574,7 @@ function RoomCard({ room }: { room: Room }) {
       <div style={{ padding: '18px 18px 14px', borderBottom: '1px solid var(--border)' }}>
         <div className="flex items-center justify-between mb-3">
           {isLocked ? (
-            <span className="badge badge-live" style={{ fontSize: 10 }}><span className="animate-pulse-slow">●</span> LOCKED</span>
+            <span className="badge badge-live" style={{ fontSize: 10 }}><span className="animate-pulse-slow">●</span> {FANTASY_ENABLED ? 'LOCKED' : 'LIVE'}</span>
           ) : isOpen ? (
             <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 5, background: 'rgba(45,214,122,0.1)', color: 'var(--green)', border: '1px solid rgba(45,214,122,0.3)' }}>OPEN</span>
           ) : (
@@ -597,7 +601,7 @@ function RoomCard({ room }: { room: Room }) {
         <div className="flex items-center gap-2">
           <span style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--green)', background: 'rgba(45,214,122,0.08)', borderRadius: 6, padding: '3px 9px' }}>Free</span>
           <span className="btn btn-primary" style={{ padding: '6px 16px', fontSize: 12, borderRadius: 7 }}>
-            {isLocked ? 'View' : 'Join'}
+            {isLocked && FANTASY_ENABLED ? 'View' : 'Join'}
           </span>
         </div>
       </div>

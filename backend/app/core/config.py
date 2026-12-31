@@ -23,6 +23,16 @@ class Settings(BaseSettings):
     # Admin
     ADMIN_USERNAME: str = "crowdbash_admin"
     ADMIN_PASSWORD: str = "Bash@2025!"
+    # Live voice (LiveKit). Voice stays off until all three are set.
+    LIVEKIT_URL: str = ""  # wss://your-project.livekit.cloud
+    LIVEKIT_API_KEY: str = ""
+    LIVEKIT_API_SECRET: str = ""
+    # Comma-separated emails of verified users who can host any room
+    WATCH_HOST_EMAILS: str = ""
+    WATCH_MAX_SPEAKERS: int = 6  # hosts included
+    # Fantasy league copy on share cards and in the sitemap.
+    # Pair with VITE_FANTASY_ENABLED on the frontend.
+    FANTASY_ENABLED: bool = False
     # App
     ENVIRONMENT: str = "development"
     FRONTEND_URL: str = "http://localhost:5173"
