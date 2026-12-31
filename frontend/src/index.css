@@ -77,6 +77,10 @@ input { font-family: 'Instrument Sans', sans-serif; }
   40% { opacity: 1; transform: scale(1.1); }
 }
 
+@keyframes reaction { from{opacity:1;transform:translateY(0)} to{opacity:0;transform:translateY(-170px)} }
+.animate-reaction { animation: reaction 2.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .animate-reaction { animation: none; } }
+
 .animate-pulse-slow { animation: pulse 1.4s ease-in-out infinite; }
 .animate-fadeup { animation: fadeup 0.5s ease both; }
 .animate-blink { animation: pulse 1s infinite; }

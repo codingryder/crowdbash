@@ -1,9 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRoomStore } from '../../store/roomStore';
 import { useAuthStore } from '../../store/authStore';
+import type { ChatMessage } from '../../types';
 
 interface ChatPanelProps {
   onSendChat: (message: string) => void;
+  /** Defaults to everything in the room store. */
+  messages?: ChatMessage[];
+  /** Hosts only: remove the author from the room. */
+  onRemove?: (userId: string, name: string) => void;
+  onReport?: (name: string, userId: string, message: string) => void;
 }
 
 const AVATAR_COLORS = [
@@ -19,8 +25,9 @@ function getAvatarColor(name: string) {
   return AVATAR_COLORS[idx];
 }
 
-export function ChatPanel({ onSendChat: _onSendChat }: ChatPanelProps) {
-  const messages = useRoomStore((s) => s.messages);
+export function ChatPanel({ onSendChat: _onSendChat, messages: given, onRemove, onReport }: ChatPanelProps) {
+  const all = useRoomStore((s) => s.messages);
+  const messages = given ?? all;
   const user = useAuthStore((s) => s.user);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -76,6 +83,15 @@ export function ChatPanel({ onSendChat: _onSendChat }: ChatPanelProps) {
                         · {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     )}
+                    {!isMe && msg.user_id && (onRemove || (user && onReport)) && (
+                      <button
+                        onClick={() => (onRemove ? onRemove(msg.user_id, msg.username) : onReport!(msg.username, msg.user_id, msg.message))}
+                        className="ml-2"
+                        style={{ background: 'none', border: 'none', color: 'var(--mu)', fontSize: 11, padding: '2px 4px', textDecoration: 'underline' }}
+                      >
+                        {onRemove ? 'Remove' : 'Report'}
+                      </button>
+                    )}
                   </div>
                   <div
                     className="text-[13px] leading-[1.5] px-3 py-2 inline-block max-w-full"
@@ -100,7 +116,7 @@ export function ChatPanel({ onSendChat: _onSendChat }: ChatPanelProps) {
   );
 }
 
-export function ChatInput({ onSendChat }: { onSendChat: (msg: string) => void }) {
+export function ChatInput({ onSendChat, onSignIn }: { onSendChat: (msg: string) => void; onSignIn?: () => void }) {
   const user = useAuthStore((s) => s.user);
   const [input, setInput] = useState('');
 
@@ -108,6 +124,14 @@ export function ChatInput({ onSendChat }: { onSendChat: (msg: string) => void })
     if (!input.trim() || !user) return;
     onSendChat(input.trim());
     setInput('');
+  }
+
+  if (!user && onSignIn) {
+    return (
+      <div className="shrink-0" style={{ padding: '10px 18px', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+        <button onClick={onSignIn} className="btn btn-surface w-full" style={{ padding: '11px' }}>Sign in to chat</button>
+      </div>
+    );
   }
 
   return (
@@ -122,6 +146,7 @@ export function ChatInput({ onSendChat }: { onSendChat: (msg: string) => void })
     >
       <input
         type="text"
+        maxLength={500}
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && handleSend()}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FANTASY_ENABLED } from '../../lib/features';
 
 interface ShareRoomButtonProps {
   roomId: string;
@@ -33,7 +34,9 @@ export function ShareRoomButton({ roomId, matchName, small }: ShareRoomButtonPro
       try {
         await navigator.share({
           title: `${matchName} · Crowdbash`,
-          text: `${matchName} on Crowdbash — build your fantasy XI and reshuffle live.`,
+          text: FANTASY_ENABLED
+            ? `${matchName} on Crowdbash — build your fantasy XI and reshuffle live.`
+            : `Watching ${matchName}? Join the live voice room.`,
           url: shareUrl,
         });
         return;

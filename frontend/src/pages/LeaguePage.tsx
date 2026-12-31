@@ -5,6 +5,7 @@ import type { Room } from '../types';
 import { formatMatchDate } from '../types';
 import { MatchSummaryCard } from '../components/room/MatchSummaryCard';
 import { useSeo } from '../hooks/useSeo';
+import { FANTASY_ENABLED } from '../lib/features';
 
 export function LeaguePage() {
   const { leagueName } = useParams<{ leagueName: string }>();
@@ -14,10 +15,14 @@ export function LeaguePage() {
   const decodedLeague = decodeURIComponent(leagueName || '');
 
   useSeo({
-    title: decodedLeague
+    title: !FANTASY_ENABLED
+      ? `${decodedLeague || 'League'} live watchalongs | Crowdbash`
+      : decodedLeague
       ? `${decodedLeague} fantasy — live matches & leaderboard | Crowdbash`
       : 'Fantasy league | Crowdbash',
-    description: decodedLeague
+    description: !FANTASY_ENABLED
+      ? `Watch ${decodedLeague || 'the match'} along with other fans, live on voice. Free in your browser.`
+      : decodedLeague
       ? `Free-to-play fantasy ${decodedLeague}. Pick your squad, assign power, reshuffle live across every match in the league.`
       : 'Free-to-play fantasy leagues across cricket and football.',
     path: `/league/${encodeURIComponent(decodedLeague)}`,

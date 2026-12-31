@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCoinBalance } from '../../hooks/useCoins';
+import { FANTASY_ENABLED } from '../../lib/features';
 
 export function TopNav() {
   const { user, openAuthModal, logout } = useAuth();
@@ -28,10 +29,10 @@ export function TopNav() {
 
       {/* Right */}
       <div className="flex items-center gap-2.5">
-        <Link to="/games" className="text-[13px] px-1 no-underline hidden md:block" style={{ color: 'var(--muted)' }}>Games</Link>
+        <Link to="/games" className="text-[13px] px-1 no-underline hidden md:block" style={{ color: 'var(--muted)' }}>{FANTASY_ENABLED ? 'Games' : 'Matches'}</Link>
         {user ? (
           <>
-            {balance !== null && (
+            {FANTASY_ENABLED && balance !== null && (
               <Link
                 to="/rewards"
                 className="flex items-center gap-1 no-underline rounded-full"
@@ -63,7 +64,7 @@ export function TopNav() {
             className="btn btn-primary"
             style={{ padding: '8px 20px', fontSize: 13 }}
           >
-            Play now
+            {FANTASY_ENABLED ? 'Play now' : 'Sign in'}
           </button>
         )}
       </div>

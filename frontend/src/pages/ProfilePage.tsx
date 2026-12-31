@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { FANTASY_ENABLED } from '../lib/features';
 import api from '../lib/api';
 import { useAuthStore } from '../store/authStore';
 
@@ -257,8 +258,8 @@ export function ProfilePage() {
           </>
         )}
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
+        {/* Fantasy stats */}
+        {FANTASY_ENABLED && <div className="grid grid-cols-3 gap-3 mb-6">
           <div className="rounded-lg p-3 text-center" style={{ background: 'var(--surface2)' }}>
             <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 20, fontWeight: 900, color: 'var(--amber)' }}>{user.total_games}</div>
             <div className="text-[10px]" style={{ color: 'var(--muted)' }}>Games</div>
@@ -271,19 +272,19 @@ export function ProfilePage() {
             <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 20, fontWeight: 900, color: 'var(--purple)' }}>{user.weightage_balance}</div>
             <div className="text-[10px]" style={{ color: 'var(--muted)' }}>Extra WP</div>
           </div>
-        </div>
+        </div>}
 
         <button onClick={logout} className="w-full py-2.5 rounded-lg text-[13px] font-semibold cursor-pointer border-none" style={{ background: 'rgba(240,90,90,0.08)', color: 'var(--red)', border: '1px solid rgba(240,90,90,0.15)' }}>
           Sign Out
         </button>
       </div>
 
-      <div className="rounded-2xl p-5 md:p-6 mt-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+      {FANTASY_ENABLED && <div className="rounded-2xl p-5 md:p-6 mt-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
         <div className="text-[11px] font-bold mb-3" style={{ color: 'var(--muted)', fontFamily: "'Cabinet Grotesk', sans-serif", letterSpacing: 1 }}>
           PAST GAMES
         </div>
         <PastGamesSection currentUserId={user.id} />
-      </div>
+      </div>}
     </main>
   );
 }

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.websocket import room_manager
 from app.api.routes import auth, rooms, game, quiz, leaderboard, payments, cricket
-from app.api.routes import sports, admin, matches, coins, og, sitemap, feedback
+from app.api.routes import sports, admin, matches, coins, og, sitemap, feedback, voice
 from app.services.game_service import calculate_and_update_points, finalize_room_results
 from app.services.sport_service import get_adapter
 from app.services.edit_window_service import (
@@ -11,7 +11,10 @@ from app.services.edit_window_service import (
     DEFAULT_EDIT_WINDOW_DURATION,
     open_edit_window,
 )
+from app.services.watch_service import display_name, is_removed, is_removed_cached
 from app.core.database import AsyncSessionLocal
+from app.core.security import verify_jwt
+from collections import deque
 import asyncio
 import json
 
@@ -38,6 +41,7 @@ app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(matches.router, prefix="/api/matches", tags=["matches"])
 app.include_router(coins.router, prefix="/api/coins", tags=["coins"])
 app.include_router(feedback.router, prefix="/api/feedback", tags=["feedback"])
+app.include_router(voice.router, prefix="/api/voice", tags=["voice"])
 # OG router uses absolute paths (/api/og/... and /share/...) — no prefix.
 app.include_router(og.router, tags=["og"])
 # Sitemap is served at the root path /sitemap.xml — no prefix.
@@ -47,6 +51,31 @@ app.include_router(sitemap.router, tags=["sitemap"])
 @app.get("/health")
 async def health():
     return {"status": "ok", "version": "2.0.0", "sports": ["cricket", "football"]}
+
+
+REACTIONS = {"⚽", "🔥", "😱", "👏", "😂", "💔"}
+
+
+async def _authenticate_socket(room_id: str, token: str) -> tuple[str, str] | None:
+    """Resolve a user's JWT to (user id, display name) for chat."""
+    import uuid as _uuid
+    from fastapi import HTTPException
+    from sqlalchemy import select
+    from app.models.user import User
+
+    try:
+        user_id = _uuid.UUID(verify_jwt(token)["sub"])
+    except (HTTPException, KeyError, ValueError):
+        return None
+    async with AsyncSessionLocal() as db:
+        user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if user is None:
+        return None
+    try:
+        await is_removed(room_id, str(user_id))  # warms the in-process copy
+    except Exception as e:
+        print(f"Removal check failed: {e}")
+    return str(user_id), display_name(user)
 
 
 @app.websocket("/ws/{room_id}")
@@ -74,6 +103,18 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str):
                 }
             })
 
+        # Set by the "auth" message. Chat identity comes from here, never from
+        # what the client claims, so nobody can post as someone else.
+        chat_user = None  # (user id, display name)
+        recent: deque = deque(maxlen=8)  # send times, for flood control
+
+        def flooding() -> bool:
+            now = _time.time()
+            if len(recent) == recent.maxlen and now - recent[0] < 5:
+                return True
+            recent.append(now)
+            return False
+
         while True:
             data = await websocket.receive_text()
             msg = json.loads(data)
@@ -81,25 +122,31 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str):
             if msg["type"] == "ping":
                 await room_manager.send_to_user(websocket, {"type": "pong"})
 
+            elif msg["type"] == "auth":
+                chat_user = await _authenticate_socket(
+                    room_id, (msg.get("payload") or {}).get("token") or ""
+                )
+
+            elif msg["type"] == "reaction":
+                emoji = (msg.get("payload") or {}).get("emoji")
+                if emoji in REACTIONS and not flooding():
+                    await room_manager.broadcast(room_id, {
+                        "type": "reaction", "payload": {"emoji": emoji},
+                    })
+
             elif msg["type"] == "chat":
                 import uuid as _uuid
                 from datetime import datetime, timezone
-                from app.models.chat import ChatMessage
 
                 payload = msg.get("payload", {})
-                text = (payload.get("message") or "").strip()
-                if not text:
+                text = (payload.get("message") or "").strip()[:500]
+                if not text or chat_user is None or flooding():
+                    continue
+                if is_removed_cached(room_id, chat_user[0]):
                     continue
 
-                username = payload.get("username") or "Anonymous"
-                raw_user_id = payload.get("user_id") or ""
-
-                user_uuid = None
-                try:
-                    if raw_user_id:
-                        user_uuid = _uuid.UUID(raw_user_id)
-                except (ValueError, TypeError):
-                    user_uuid = None
+                raw_user_id, username = chat_user
+                user_uuid = _uuid.UUID(raw_user_id)
 
                 try:
                     room_uuid = _uuid.UUID(room_id)

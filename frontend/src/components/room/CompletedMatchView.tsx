@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { FANTASY_ENABLED } from '../../lib/features';
 import api from '../../lib/api';
 import type { Room } from '../../types';
 import { formatMatchDate } from '../../types';
@@ -86,6 +87,8 @@ export function CompletedMatchView({ room }: CompletedMatchViewProps) {
         finally { setLoading(false); }
       })();
     }
+
+    if (!FANTASY_ENABLED) return;
 
     // Fantasy MVP — top contributors across all squads in this room
     (async () => {
@@ -289,9 +292,11 @@ export function CompletedMatchView({ room }: CompletedMatchViewProps) {
       )}
 
       {/* ── Final Leaderboard ── */}
-      <div className="rounded-[14px] mb-6 overflow-hidden" style={{ background: 'var(--s1)', border: '0.5px solid var(--b1)' }}>
-        <LeaderboardTab roomId={room.id} matchStarted={true} />
-      </div>
+      {FANTASY_ENABLED && (
+        <div className="rounded-[14px] mb-6 overflow-hidden" style={{ background: 'var(--s1)', border: '0.5px solid var(--b1)' }}>
+          <LeaderboardTab roomId={room.id} matchStarted={true} />
+        </div>
+      )}
 
       {/* Match info */}
       <div

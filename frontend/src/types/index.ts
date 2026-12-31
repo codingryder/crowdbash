@@ -329,6 +329,7 @@ export interface WSMessage {
   type:
     | 'score_update'
     | 'chat'
+    | 'reaction'
     | 'leaderboard_update'
     | 'quiz_question'
     | 'quiz_result'

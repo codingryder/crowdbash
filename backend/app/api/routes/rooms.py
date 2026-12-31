@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.core.database import get_db
 from app.models.room import Room
+from app.services.watch_service import is_room_live
 from typing import Optional
 import uuid
 
@@ -395,8 +396,7 @@ async def get_room_chat(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Chat history for a room. Returned only while the room is active
-    (open or locked); closed rooms return an empty list.
+    Chat history for a room, until the room shuts after the match.
     """
     from app.models.chat import ChatMessage
 
@@ -409,14 +409,14 @@ async def get_room_chat(
     room = room_result.scalar_one_or_none()
     if not room:
         raise HTTPException(status_code=404, detail="Room not found")
-    if room.status == "closed":
+    if not is_room_live(room):
         return []
 
     try:
         result = await db.execute(
             select(ChatMessage)
             .where(ChatMessage.room_id == rid)
-            .order_by(ChatMessage.created_at.asc())
+            .order_by(ChatMessage.created_at.desc())
             .limit(limit)
         )
         return [
@@ -427,7 +427,7 @@ async def get_room_chat(
                 "message": m.message,
                 "timestamp": m.created_at.isoformat() if m.created_at else None,
             }
-            for m in result.scalars().all()
+            for m in reversed(result.scalars().all())
         ]
     except Exception as e:
         print(f"Chat history fetch failed: {e}")
