@@ -60,11 +60,13 @@ interface Props {
   voice: VoiceRoom;
   signedIn: boolean;
   isFootball: boolean;
+  /** Topic rooms have no live score — fallback copy drops the "live scores" line. */
+  isTopic?: boolean;
   onSignIn: () => void;
   onRemove: (identity: string, name: string) => void;
 }
 
-export function VoiceStage({ voice, signedIn, isFootball, onSignIn, onRemove }: Props) {
+export function VoiceStage({ voice, signedIn, isFootball, isTopic, onSignIn, onRemove }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const [showSync, setShowSync] = useState(false);
   const { people, me, onStage, state } = voice;
@@ -82,7 +84,7 @@ export function VoiceStage({ voice, signedIn, isFootball, onSignIn, onRemove }: 
   if (!voice.enabled) {
     return (
       <div style={{ padding: '14px 16px', fontSize: 13, color: 'var(--muted)' }}>
-        Voice isn't available right now. Chat and live scores still work.
+        Voice isn't available right now. {isTopic ? 'Chat still works.' : 'Chat and live scores still work.'}
       </div>
     );
   }

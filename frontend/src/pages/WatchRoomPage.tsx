@@ -142,7 +142,7 @@ function LiveRoom({ room }: { room: Room }) {
   }
 
   const stage = (
-    <VoiceStage voice={voice} signedIn={!!user} isFootball={!isTopic && room.sport === 'football'} onSignIn={openAuthModal} onRemove={removePerson} />
+    <VoiceStage voice={voice} signedIn={!!user} isFootball={!isTopic && room.sport === 'football'} isTopic={isTopic} onSignIn={openAuthModal} onRemove={removePerson} />
   );
   const chat = (
     <div className="flex flex-col min-h-0" style={{ flex: 1 }}>
