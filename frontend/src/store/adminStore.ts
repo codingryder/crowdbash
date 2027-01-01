@@ -28,6 +28,9 @@ export interface AdminRoom {
   player_edit_window_closes_at?: string | null;
   late_join_enabled?: boolean;
   playing_xi_announced_at?: string | null;
+  room_type?: 'match' | 'topic';
+  topic?: string | null;
+  created_by_user_id?: string | null;
 }
 
 export interface UpcomingMatch {

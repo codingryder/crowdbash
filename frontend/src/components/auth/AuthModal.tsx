@@ -171,8 +171,8 @@ export function AuthModal() {
                     I'm 18+ and agree to the{' '}
                     <Link to="/terms" target="_blank" style={{ color: 'var(--green)' }}>Terms</Link>
                     {' '}and{' '}
-                    <Link to="/privacy" target="_blank" style={{ color: 'var(--green)' }}>Privacy Policy</Link>.
-                    Crowdbash is a free-to-play, skill-based fan-engagement game.
+                    <Link to="/privacy" target="_blank" style={{ color: 'var(--green)' }}>Privacy Policy</Link>,
+                    including the community standards for rooms I host or speak in.
                   </span>
                 </label>
               )}
