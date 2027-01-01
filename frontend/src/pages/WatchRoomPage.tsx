@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../lib/api';
 import { POST_MATCH_GRACE_MS } from '../lib/features';
 import type { Room, ScoreData } from '../types';
@@ -58,11 +58,13 @@ export function WatchRoomPage() {
 }
 
 function LiveRoom({ room }: { room: Room }) {
+  const navigate = useNavigate();
   const { sendChat, sendReaction } = useWebSocket(room.id);
   const { user, openAuthModal } = useAuth();
   const voice = useVoiceRoom(room.id);
   const isMobile = useIsMobile(900);
   const [showStats, setShowStats] = useState(false);
+  const [closing, setClosing] = useState(false);
   const isTopic = room.room_type === 'topic';
   const title = roomTitle(room);
 
@@ -128,6 +130,22 @@ function LiveRoom({ room }: { room: Room }) {
     if (await voice.remove(identity)) setNotice(`${name} was removed.`);
   }
 
+  async function endRoom() {
+    if (closing) return;
+    const prompt = isTopic
+      ? `End "${title}" for everyone? Nobody will be able to join after.`
+      : `Close this room for everyone? Nobody will be able to join after.`;
+    if (!window.confirm(prompt)) return;
+    setClosing(true);
+    try {
+      await api.post(`/api/rooms/${room.id}/close`);
+      navigate('/');
+    } catch (e) {
+      setNotice(errorText(e, "Couldn't close the room. Try again."));
+      setClosing(false);
+    }
+  }
+
   async function report(name: string, userId: string, message: string) {
     if (!window.confirm(`Report this message from ${name}?`)) return;
     try {
@@ -170,6 +188,17 @@ function LiveRoom({ room }: { room: Room }) {
           {!isTopic && (
             <button onClick={() => setShowStats(true)} className="btn btn-surface" style={{ padding: '7px 12px', fontSize: 12 }}>
               {voice.delay > 0 ? 'Stats (may spoil)' : 'Match stats'}
+            </button>
+          )}
+          {isHost && room.status !== 'closed' && (
+            <button
+              onClick={endRoom}
+              disabled={closing}
+              className="btn btn-surface"
+              style={{ padding: '7px 12px', fontSize: 12, color: 'var(--red, #c00)' }}
+              title="Close this room for everyone"
+            >
+              {closing ? 'Closing…' : 'End room'}
             </button>
           )}
           <ShareRoomButton roomId={room.id} matchName={title} />

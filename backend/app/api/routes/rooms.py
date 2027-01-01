@@ -454,6 +454,44 @@ async def get_room_mvp(room_id: str, db: AsyncSession = Depends(get_db)):
     }
 
 
+@router.post("/{room_id}/close")
+async def close_room(
+    room_id: str,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Let a host close their own room. Topic-room creators and admin-email
+    hosts both pass watch.is_host, so this one endpoint covers both. Admin
+    emails still have the broader AdminPage controls for the rest.
+    """
+    from app.services import watch_service
+    from datetime import datetime, timezone
+
+    try:
+        rid = uuid.UUID(room_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Invalid room ID")
+
+    result = await db.execute(select(Room).where(Room.id == rid))
+    room = result.scalar_one_or_none()
+    if not room:
+        raise HTTPException(status_code=404, detail="Room not found")
+
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if not watch_service.is_host(user, room):
+        raise HTTPException(status_code=403, detail="Only the host can close this room")
+
+    if room.status == "closed":
+        return _room_to_dict(room)  # Idempotent — closing a closed room is a no-op.
+
+    room.status = "closed"
+    room.completed_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(room)
+    return _room_to_dict(room)
+
+
 @router.get("/{room_id}")
 async def get_room(room_id: str, db: AsyncSession = Depends(get_db)):
     """Get a specific room."""
