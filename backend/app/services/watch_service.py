@@ -53,7 +53,14 @@ def display_name(user: User) -> str:
 async def is_removed(room_id: str, identity: str) -> bool:
     if _removed.get((room_id, identity), 0) > time.time():
         return True
-    if await redis_get(f"watch:removed:{room_id}:{identity}"):
+    # Redis backs the cross-instance removal memory. If Upstash is flaky,
+    # fall back to the in-process cache above rather than 500 the join.
+    try:
+        hit = await redis_get(f"watch:removed:{room_id}:{identity}")
+    except Exception as e:
+        print(f"watch: redis check for removed failed, skipping: {type(e).__name__}: {e}")
+        return False
+    if hit:
         _removed[(room_id, identity)] = time.time() + STATE_TTL
         return True
     return False
@@ -69,7 +76,13 @@ async def mark_removed(room_id: str, identity: str) -> None:
 
 
 async def is_speaker(room_id: str, identity: str) -> bool:
-    return bool(await redis_get(f"watch:speaker:{room_id}:{identity}"))
+    # If Upstash is flaky, default to "not a speaker" — they join as a
+    # listener and can raise a hand to come back up.
+    try:
+        return bool(await redis_get(f"watch:speaker:{room_id}:{identity}"))
+    except Exception as e:
+        print(f"watch: redis check for speaker failed, skipping: {type(e).__name__}: {e}")
+        return False
 
 
 async def mark_speaker(room_id: str, identity: str, on_stage: bool) -> None:
