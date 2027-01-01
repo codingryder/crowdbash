@@ -167,50 +167,63 @@ async def create_topic_room(
     Create a user-owned room on any topic. The caller becomes the host.
     Requires a verified email. Topic is moderated before the room goes live.
     """
-    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=401, detail="Sign in to start a room")
-    if not user.email_verified:
-        raise HTTPException(
-            status_code=403,
-            detail="Verify your email before starting a room",
-        )
-
-    # Rate limit: count the caller's rooms in the last hour against the DB.
-    from datetime import datetime, timedelta, timezone
-    from sqlalchemy import func
-    one_hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
-    recent = (
-        await db.execute(
-            select(func.count(Room.id)).where(
-                Room.created_by_user_id == user.id,
-                Room.created_at >= one_hour_ago,
+    try:
+        user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+        if not user:
+            raise HTTPException(status_code=401, detail="Sign in to start a room")
+        if not user.email_verified:
+            raise HTTPException(
+                status_code=403,
+                detail="Verify your email before starting a room",
             )
+
+        # Rate limit: count the caller's rooms in the last hour against the DB.
+        from datetime import datetime, timedelta, timezone
+        from sqlalchemy import func
+        one_hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+        recent = (
+            await db.execute(
+                select(func.count(Room.id)).where(
+                    Room.created_by_user_id == user.id,
+                    Room.created_at >= one_hour_ago,
+                )
+            )
+        ).scalar_one()
+        if recent >= TOPIC_ROOMS_PER_HOUR:
+            raise HTTPException(
+                status_code=429,
+                detail=f"You can start up to {TOPIC_ROOMS_PER_HOUR} rooms per hour. Try again later.",
+            )
+
+        result, normalized = await moderation_service.moderate_topic(body.topic)
+        if not result.approved:
+            raise HTTPException(status_code=400, detail=result.reason)
+
+        room = Room(
+            room_type="topic",
+            topic=normalized,
+            created_by_user_id=user.id,
+            moderation_status="approved",
+            status="locked",  # Topic rooms go live immediately.
+            sport="other",
+            admin_created=False,
         )
-    ).scalar_one()
-    if recent >= TOPIC_ROOMS_PER_HOUR:
+        db.add(room)
+        await db.commit()
+        await db.refresh(room)
+        return _room_to_dict(room)
+    except HTTPException:
+        raise
+    except Exception as e:
+        # Surface unexpected errors so the client can show something useful
+        # (and we can see the cause without Render logs).
+        import traceback
+        print(f"create_topic_room failed: {type(e).__name__}: {e}")
+        traceback.print_exc()
         raise HTTPException(
-            status_code=429,
-            detail=f"You can start up to {TOPIC_ROOMS_PER_HOUR} rooms per hour. Try again later.",
+            status_code=500,
+            detail=f"{type(e).__name__}: {str(e)[:200]}",
         )
-
-    result, normalized = await moderation_service.moderate_topic(body.topic)
-    if not result.approved:
-        raise HTTPException(status_code=400, detail=result.reason)
-
-    room = Room(
-        room_type="topic",
-        topic=normalized,
-        created_by_user_id=user.id,
-        moderation_status="approved",
-        status="locked",  # Topic rooms go live immediately.
-        sport="other",
-        admin_created=False,
-    )
-    db.add(room)
-    await db.commit()
-    await db.refresh(room)
-    return _room_to_dict(room)
 
 
 @router.get("/last-winner")
