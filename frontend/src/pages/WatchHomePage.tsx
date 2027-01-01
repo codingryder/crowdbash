@@ -28,8 +28,8 @@ export function WatchHomePage() {
   const { user } = useAuth();
 
   useSeo({
-    title: 'Crowdbash: live football watchalongs',
-    description: 'Watch the match along with other fans, live on voice. Join a room free in your browser, with live scores, chat and no spoilers.',
+    title: 'Crowdbash: live voice rooms on anything',
+    description: 'Drop into live voice rooms free, no sign-in. Sign in to start a room on any topic, or join fellow fans for a football watchalong — live scores, chat, no spoilers.',
     path: '/',
   });
 
@@ -64,22 +64,29 @@ export function WatchHomePage() {
       <div style={{ maxWidth: 880, margin: '0 auto', padding: '0 16px' }}>
         <section style={{ padding: 'clamp(48px, 9vw, 96px) 0 clamp(36px, 6vw, 64px)' }}>
           <h1 style={{ fontFamily: FONT, fontSize: 'clamp(42px, 8vw, 76px)', fontWeight: 900, lineHeight: 1, letterSpacing: '-2px', marginBottom: 20 }}>
-            Never watch<br />the match alone.
+            Live voice rooms.<br />On anything.
           </h1>
-          <p style={{ fontSize: 17, lineHeight: 1.6, color: 'var(--text2)', maxWidth: 480, marginBottom: 28 }}>
-            Put the game on your TV or phone, then join a live voice room with fans watching the same match. Free, in your browser.
+          <p style={{ fontSize: 17, lineHeight: 1.6, color: 'var(--text2)', maxWidth: 520, marginBottom: 28 }}>
+            Drop in free — no sign-in to listen. Sign in to start a room on any topic, or join
+            fellow fans for a live football watchalong.
           </p>
           <div className="flex flex-wrap" style={{ gap: 12 }}>
-            {next && (
-              <Link to={`/room/${next.id}`} className="btn btn-primary no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
-                {next.status === 'locked' ? `Listen to ${next.match_name}` : `Next up: ${next.match_name}`}
-              </Link>
-            )}
-            {user && (
-              <Link to="/start-room" className="btn btn-surface no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
+            {next ? (
+              <>
+                <Link to={`/room/${next.id}`} className="btn btn-primary no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
+                  {next.status === 'locked' ? `Listen to ${next.match_name}` : `Next up: ${next.match_name}`}
+                </Link>
+                {user && (
+                  <Link to="/start-room" className="btn btn-surface no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
+                    Start a room
+                  </Link>
+                )}
+              </>
+            ) : user ? (
+              <Link to="/start-room" className="btn btn-primary no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
                 Start a room
               </Link>
-            )}
+            ) : null}
           </div>
         </section>
 
@@ -87,7 +94,7 @@ export function WatchHomePage() {
         {state === 'failed' && <div style={{ color: 'var(--text2)', paddingBottom: 60 }}>Couldn't load matches. Refresh to try again.</div>}
         {state === 'ready' && !next && (
           <div style={{ color: 'var(--text2)', paddingBottom: 60 }}>
-            No rooms are open yet. <Link to="/games" style={{ color: 'var(--green)' }}>See live scores and fixtures</Link>
+            No match rooms open right now. {user ? <>Start one of your own above, or <Link to="/games" style={{ color: 'var(--green)' }}>see the fixtures</Link>.</> : <Link to="/games" style={{ color: 'var(--green)' }}>See live scores and fixtures</Link>}
           </div>
         )}
 
@@ -99,9 +106,9 @@ export function WatchHomePage() {
       <section style={{ background: 'var(--bg2)', marginTop: 24 }}>
         <div className="grid grid-cols-1 md:grid-cols-3" style={{ maxWidth: 880, margin: '0 auto', padding: '56px 16px', gap: 32 }}>
           {[
-            { t: 'Listen without signing in', d: 'Open a room link and tap Listen. There is no app to install.' },
-            { t: 'No spoilers', d: 'Match your clock to the host and the voice, chat and score line up with your screen.' },
-            { t: 'Have your say', d: 'Raise your hand and the host can bring you on stage to talk.' },
+            { t: 'Listen free', d: 'Open a room link and tap Listen. There is no app, and no sign-in.' },
+            { t: 'Start on any topic', d: 'Sign in, pick a topic, go live. A post-match reaction, a show, a niche — anything you can talk about.' },
+            { t: 'Watchalongs without spoilers', d: 'For a football match, sync your clock to the host so voice, chat and score line up with your screen.' },
           ].map((x) => (
             <div key={x.t}>
               <h3 style={{ fontFamily: FONT, fontSize: 17, fontWeight: 800, marginBottom: 8 }}>{x.t}</h3>
