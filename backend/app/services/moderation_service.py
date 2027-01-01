@@ -147,13 +147,22 @@ async def moderate_topic(raw: str) -> tuple[ModerationResult, str]:
         if re.search(pattern, lowered):
             return ModerationResult.no("Topic contains disallowed content."), topic
 
+    # The Redis cache is a best-effort optimization. If Upstash is
+    # unreachable (DNS, 5xx, timeout) we still answer the request.
     cache_key = _cache_key(topic)
-    cached = await redis_get_json(cache_key)
+    cached = None
+    try:
+        cached = await redis_get_json(cache_key)
+    except Exception as e:
+        print(f"moderation: redis GET failed, skipping cache: {type(e).__name__}: {e}")
     if cached is not None:
         if cached.get("approved"):
             return ModerationResult.ok(), topic
         return ModerationResult.no(cached.get("reason") or "Topic rejected by content review"), topic
 
     result = await _gemini_classify(topic)
-    await redis_set_json(cache_key, {"approved": result.approved, "reason": result.reason}, ex=CACHE_TTL)
+    try:
+        await redis_set_json(cache_key, {"approved": result.approved, "reason": result.reason}, ex=CACHE_TTL)
+    except Exception as e:
+        print(f"moderation: redis SET failed, continuing: {type(e).__name__}: {e}")
     return result, topic
