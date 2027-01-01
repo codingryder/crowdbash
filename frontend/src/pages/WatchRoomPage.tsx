@@ -23,13 +23,25 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <div className="flex flex-col items-center justify-center flex-1" style={{ minHeight: '70vh', gap: 12, color: 'var(--text2)' }}>{children}</div>;
 }
 
+/** Human-readable room title: match name for watchalongs, topic for user rooms. */
+function roomTitle(room: Room): string {
+  if (room.room_type === 'topic') return room.topic || 'Live room';
+  return room.match_name;
+}
+
 export function WatchRoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
   const { room, loading } = useRoom(roomId);
 
+  const title = room ? roomTitle(room) : undefined;
+  const isTopic = room?.room_type === 'topic';
   useSeo({
-    title: room ? `${room.match_name} live watchalong | Crowdbash` : undefined,
-    description: room ? `Watch ${room.match_name} along with other fans, live on voice. Listen free in your browser.` : undefined,
+    title: title ? `${title} live${isTopic ? ' voice room' : ' watchalong'} | Crowdbash` : undefined,
+    description: title
+      ? isTopic
+        ? `Join the live voice room on "${title}". Listen free in your browser.`
+        : `Watch ${title} along with other fans, live on voice. Listen free in your browser.`
+      : undefined,
     path: roomId ? `/room/${roomId}` : undefined,
   });
 
@@ -37,8 +49,9 @@ export function WatchRoomPage() {
   if (!room) return <Centered>We couldn't find that room. <Link to="/" style={{ color: 'var(--green)' }}>See today's matches</Link></Centered>;
 
   // Stay open for a while after full time: that's when people want to talk.
+  // Topic rooms have no "completed" trigger — they only close if the creator ends them.
   const closedFor = room.completed_at ? Date.now() - new Date(room.completed_at).getTime() : Infinity;
-  if (room.status === 'closed' && closedFor > POST_MATCH_GRACE_MS) {
+  if (room.status === 'closed' && closedFor > POST_MATCH_GRACE_MS && room.room_type !== 'topic') {
     return <div style={{ paddingTop: 60 }}><CompletedMatchView room={room} /></div>;
   }
   return <LiveRoom key={room.id} room={room} />;
@@ -50,6 +63,8 @@ function LiveRoom({ room }: { room: Room }) {
   const voice = useVoiceRoom(room.id);
   const isMobile = useIsMobile(900);
   const [showStats, setShowStats] = useState(false);
+  const isTopic = room.room_type === 'topic';
+  const title = roomTitle(room);
 
   const { setScore, setMessages, resetRoom } = useRoomStore.getState();
   const messages = useRoomStore((s) => s.messages);
@@ -60,8 +75,9 @@ function LiveRoom({ room }: { room: Room }) {
 
   useEffect(() => () => resetRoom(), [resetRoom]);
 
-  // ── Score ──
+  // ── Score (match rooms only) ──
   useEffect(() => {
+    if (isTopic) return;
     let stop = false;
     async function load() {
       try {
@@ -72,7 +88,7 @@ function LiveRoom({ room }: { room: Room }) {
     load();
     const t = setInterval(load, room.status === 'locked' ? 15000 : 60000);
     return () => { stop = true; clearInterval(t); };
-  }, [room.id, room.status, setScore]);
+  }, [room.id, room.status, setScore, isTopic]);
 
   // ── Chat history, refetched when a phone wakes up (sockets sleep) ──
   const loadChat = useCallback(async () => {
@@ -126,7 +142,7 @@ function LiveRoom({ room }: { room: Room }) {
   }
 
   const stage = (
-    <VoiceStage voice={voice} signedIn={!!user} isFootball={room.sport === 'football'} onSignIn={openAuthModal} onRemove={removePerson} />
+    <VoiceStage voice={voice} signedIn={!!user} isFootball={!isTopic && room.sport === 'football'} onSignIn={openAuthModal} onRemove={removePerson} />
   );
   const chat = (
     <div className="flex flex-col min-h-0" style={{ flex: 1 }}>
@@ -149,24 +165,26 @@ function LiveRoom({ room }: { room: Room }) {
       <div className="flex flex-col" style={{ paddingTop: 60, height: '100dvh', overflow: 'hidden' }}>
         <div className="flex items-center shrink-0" style={{ gap: 10, padding: '10px 16px', background: 'var(--bg2)' }}>
           <div className="flex-1 min-w-0 truncate" style={{ fontSize: 13, color: 'var(--text2)' }}>
-            {[room.league, fanCount > 0 && `${fanCount} here`].filter(Boolean).join(', ')}
+            {[isTopic ? title : room.league, fanCount > 0 && `${fanCount} here`].filter(Boolean).join(' · ')}
           </div>
-          <button onClick={() => setShowStats(true)} className="btn btn-surface" style={{ padding: '7px 12px', fontSize: 12 }}>
-            {voice.delay > 0 ? 'Stats (may spoil)' : 'Match stats'}
-          </button>
-          <ShareRoomButton roomId={room.id} matchName={room.match_name} />
+          {!isTopic && (
+            <button onClick={() => setShowStats(true)} className="btn btn-surface" style={{ padding: '7px 12px', fontSize: 12 }}>
+              {voice.delay > 0 ? 'Stats (may spoil)' : 'Match stats'}
+            </button>
+          )}
+          <ShareRoomButton roomId={room.id} matchName={title} />
         </div>
 
         {isMobile ? (
           <>
-            <div className="shrink-0"><ScoreStrip room={room} score={score} /></div>
+            {!isTopic && <div className="shrink-0"><ScoreStrip room={room} score={score} /></div>}
             <div className="shrink-0" style={{ maxHeight: '48dvh', overflowY: 'auto', borderBottom: '1px solid var(--border)' }}>{stage}</div>
             {chat}
           </>
         ) : (
           <div className="flex min-h-0" style={{ flex: 1 }}>
             <div className="min-w-0" style={{ flex: 1, overflowY: 'auto' }}>
-              <ScoreStrip room={room} score={score} />
+              {!isTopic && <ScoreStrip room={room} score={score} />}
               <div style={{ maxWidth: 640, margin: '24px auto 0' }}>{stage}</div>
             </div>
             <div className="flex flex-col" style={{ width: 380, borderLeft: '1px solid var(--border)' }}>{chat}</div>

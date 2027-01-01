@@ -9,8 +9,18 @@ class Room(Base):
     __tablename__ = "rooms"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    match_id = Column(String(100), nullable=False)
-    match_name = Column(String(200), nullable=False)
+    # 'match' (admin-created around a fixture) or 'topic' (user-created, any subject).
+    room_type = Column(String(10), nullable=False, default="match")
+    # User-entered title for topic rooms; NULL for match rooms (which use match_name).
+    topic = Column(String(100), nullable=True)
+    # Creator for topic rooms; also the default host of the room. NULL for match rooms.
+    created_by_user_id = Column(UUID(as_uuid=True), nullable=True)
+    # Moderation state for topic rooms. Match rooms default to 'approved'.
+    moderation_status = Column(String(20), nullable=False, default="approved")
+    moderation_reason = Column(String(500), nullable=True)
+    # Match fields: NOT NULL for match rooms, NULL for topic rooms.
+    match_id = Column(String(100), nullable=True)
+    match_name = Column(String(200), nullable=True)
     match_format = Column(String(100))
     venue = Column(String(200))
     status = Column(String(20), default="open")

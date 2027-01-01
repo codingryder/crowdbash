@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../lib/api';
 import type { Room } from '../types';
+import { useAuth } from '../hooks/useAuth';
 import { useSeo } from '../hooks/useSeo';
 import { WatchCard } from '../components/watch/WatchCard';
 
@@ -24,6 +25,7 @@ function Matches({ title, rooms }: { title: string; rooms: Room[] }) {
 export function WatchHomePage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const { user } = useAuth();
 
   useSeo({
     title: 'Crowdbash: live football watchalongs',
@@ -67,11 +69,18 @@ export function WatchHomePage() {
           <p style={{ fontSize: 17, lineHeight: 1.6, color: 'var(--text2)', maxWidth: 480, marginBottom: 28 }}>
             Put the game on your TV or phone, then join a live voice room with fans watching the same match. Free, in your browser.
           </p>
-          {next && (
-            <Link to={`/room/${next.id}`} className="btn btn-primary no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
-              {next.status === 'locked' ? `Listen to ${next.match_name}` : `Next up: ${next.match_name}`}
-            </Link>
-          )}
+          <div className="flex flex-wrap" style={{ gap: 12 }}>
+            {next && (
+              <Link to={`/room/${next.id}`} className="btn btn-primary no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
+                {next.status === 'locked' ? `Listen to ${next.match_name}` : `Next up: ${next.match_name}`}
+              </Link>
+            )}
+            {user && (
+              <Link to="/start-room" className="btn btn-surface no-underline inline-block" style={{ padding: '15px 30px', fontSize: 16 }}>
+                Start a room
+              </Link>
+            )}
+          </div>
         </section>
 
         {state === 'loading' && <div style={{ color: 'var(--text2)', paddingBottom: 60 }}>Loading matches…</div>}

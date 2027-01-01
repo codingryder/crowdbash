@@ -1,8 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.core.database import get_db
+from app.core.security import get_current_user_id
 from app.models.room import Room
+from app.models.user import User
+from app.services import moderation_service
 from app.services.watch_service import is_room_live
 from typing import Optional
 import uuid
@@ -44,6 +48,11 @@ def _room_to_dict(r: Room) -> dict:
 
     return {
         "id": str(r.id),
+        "room_type": getattr(r, "room_type", "match"),
+        "topic": getattr(r, "topic", None),
+        "created_by_user_id": (
+            str(r.created_by_user_id) if getattr(r, "created_by_user_id", None) else None
+        ),
         "match_id": r.match_id,
         "match_name": r.match_name,
         "match_format": r.match_format,
@@ -117,6 +126,7 @@ async def list_rooms(
     league: Optional[str] = Query(None, description="Filter by league name"),
     status: Optional[str] = Query(None, description="Filter by status"),
     admin_created: Optional[bool] = Query(None, description="Filter by admin-created rooms only"),
+    room_type: Optional[str] = Query(None, description="'match' or 'topic'"),
     db: AsyncSession = Depends(get_db),
 ):
     """List rooms sorted by match_date (latest first)."""
@@ -129,9 +139,78 @@ async def list_rooms(
         query = query.where(Room.status == status)
     if admin_created is not None:
         query = query.where(Room.admin_created == admin_created)
+    if room_type:
+        query = query.where(Room.room_type == room_type)
+    # Topic rooms are only visible once moderation approved them.
+    query = query.where(
+        (Room.room_type == "match") | (Room.moderation_status == "approved")
+    )
     result = await db.execute(query)
     rooms = result.scalars().all()
     return [_room_to_dict(r) for r in rooms]
+
+
+class TopicRoomCreate(BaseModel):
+    topic: str = Field(..., min_length=1, max_length=200)
+
+
+TOPIC_ROOMS_PER_HOUR = 3
+
+
+@router.post("/topic")
+async def create_topic_room(
+    body: TopicRoomCreate,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Create a user-owned room on any topic. The caller becomes the host.
+    Requires a verified email. Topic is moderated before the room goes live.
+    """
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=401, detail="Sign in to start a room")
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=403,
+            detail="Verify your email before starting a room",
+        )
+
+    # Rate limit: count the caller's rooms in the last hour against the DB.
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy import func
+    one_hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+    recent = (
+        await db.execute(
+            select(func.count(Room.id)).where(
+                Room.created_by_user_id == user.id,
+                Room.created_at >= one_hour_ago,
+            )
+        )
+    ).scalar_one()
+    if recent >= TOPIC_ROOMS_PER_HOUR:
+        raise HTTPException(
+            status_code=429,
+            detail=f"You can start up to {TOPIC_ROOMS_PER_HOUR} rooms per hour. Try again later.",
+        )
+
+    result, normalized = await moderation_service.moderate_topic(body.topic)
+    if not result.approved:
+        raise HTTPException(status_code=400, detail=result.reason)
+
+    room = Room(
+        room_type="topic",
+        topic=normalized,
+        created_by_user_id=user.id,
+        moderation_status="approved",
+        status="locked",  # Topic rooms go live immediately.
+        sport="other",
+        admin_created=False,
+    )
+    db.add(room)
+    await db.commit()
+    await db.refresh(room)
+    return _room_to_dict(room)
 
 
 @router.get("/last-winner")

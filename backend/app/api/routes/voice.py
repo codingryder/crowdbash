@@ -48,9 +48,10 @@ async def _user(user_id: uuid.UUID | None, db: AsyncSession) -> User | None:
 
 async def _host_room(room_id: str, user_id: uuid.UUID, db: AsyncSession) -> str:
     """Check the caller hosts, and return the canonical room id."""
-    if not watch.is_host(await _user(user_id, db)):
+    room = await _live_room(room_id, db)
+    if not watch.is_host(await _user(user_id, db), room):
         raise HTTPException(status_code=403, detail="Only hosts can do that")
-    return str((await _live_room(room_id, db)).id)
+    return str(room.id)
 
 
 def _raise(e: lk.LiveKitError):
@@ -109,13 +110,14 @@ async def join(
     user_id: uuid.UUID | None = Depends(get_optional_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    rid = str((await _live_room(room_id, db)).id)
+    room = await _live_room(room_id, db)
+    rid = str(room.id)
     user = await _user(user_id, db)
     if user is None:
         identity, name, role = f"guest-{uuid.uuid4().hex[:12]}", "Guest", "listener"
     else:
         identity, name = str(user.id), watch.display_name(user)
-        if watch.is_host(user):
+        if watch.is_host(user, room):
             role = "host"
         elif await watch.is_removed(rid, identity):
             raise HTTPException(status_code=403, detail="A host removed you from this room")
@@ -205,12 +207,15 @@ async def remove(
     db: AsyncSession = Depends(get_db),
 ):
     """Kick from voice and chat for the rest of the match."""
-    rid = await _host_room(room_id, user_id, db)
+    room = await _live_room(room_id, db)
+    if not watch.is_host(await _user(user_id, db), room):
+        raise HTTPException(status_code=403, detail="Only hosts can do that")
+    rid = str(room.id)
     try:
         target = await _user(uuid.UUID(identity), db)
     except ValueError:
         target = None
-    if watch.is_host(target):
+    if watch.is_host(target, room):
         raise HTTPException(status_code=400, detail="You can't remove a host")
     await watch.mark_removed(rid, identity)
     await watch.mark_speaker(rid, identity, False)

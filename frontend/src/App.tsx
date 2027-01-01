@@ -15,6 +15,7 @@ import { TermsPage, PrivacyPage } from './pages/LegalPages';
 import { FeedbackPage } from './pages/FeedbackPage';
 import { WatchHomePage } from './pages/WatchHomePage';
 import { WatchRoomPage } from './pages/WatchRoomPage';
+import { StartRoomPage } from './pages/StartRoomPage';
 import { FANTASY_ENABLED } from './lib/features';
 
 function AppContent() {
@@ -29,6 +30,7 @@ function AppContent() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <Routes>
           <Route path="/" element={FANTASY_ENABLED ? <HomePage /> : <WatchHomePage />} />
+          <Route path="/start-room" element={FANTASY_ENABLED ? <Navigate to="/" replace /> : <StartRoomPage />} />
           <Route path="/games" element={<GamesPage />} />
           <Route path="/league/:leagueName" element={<LeaguePage />} />
           <Route path="/room/:roomId" element={FANTASY_ENABLED ? <CrowdbashRoomPage /> : <WatchRoomPage />} />

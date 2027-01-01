@@ -31,9 +31,16 @@ def is_room_live(room: Room) -> bool:
     return datetime.now(timezone.utc) - done < POST_MATCH_GRACE
 
 
-def is_host(user: User | None) -> bool:
+def is_host(user: User | None, room: Room | None = None) -> bool:
     if user is None or not user.email or not user.email_verified:
         return False
+    # A topic room's creator hosts their own room, regardless of global config.
+    if (
+        room is not None
+        and getattr(room, "room_type", "match") == "topic"
+        and getattr(room, "created_by_user_id", None) == user.id
+    ):
+        return True
     hosts = {e.strip().lower() for e in settings.WATCH_HOST_EMAILS.split(",") if e.strip()}
     return user.email.lower() in hosts
 

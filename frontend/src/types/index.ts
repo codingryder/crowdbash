@@ -15,7 +15,9 @@ export interface User {
 
 export interface Room {
   id: string;
+  /** Null for topic rooms. */
   match_id: string;
+  /** Null for topic rooms — use `topic` instead when room_type === 'topic'. */
   match_name: string;
   match_format: string;
   venue: string;
@@ -23,6 +25,11 @@ export interface Room {
   current_over: number;
   fan_count: number;
   sport: Sport;
+  /** 'match' = admin-created football/cricket watchalong; 'topic' = user-created. */
+  room_type?: 'match' | 'topic';
+  /** User-created topic, only present when room_type === 'topic'. */
+  topic?: string | null;
+  created_by_user_id?: string | null;
   league?: string;
   season?: string;
   match_progress: Record<string, unknown>;

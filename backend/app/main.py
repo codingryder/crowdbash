@@ -986,6 +986,61 @@ async def startup():
     except Exception as e:
         print(f"user_feedback migration failed: {e}")
 
+    # Self-heal: user-created ("topic") rooms share the rooms table with
+    # match rooms. Match columns become nullable so topic rooms can skip
+    # them; new columns carry the topic, creator, type, and moderation state.
+    try:
+        async with AsyncSessionLocal() as db:
+            from sqlalchemy import text
+            await db.execute(text("ALTER TABLE rooms ALTER COLUMN match_id DROP NOT NULL"))
+            await db.execute(text("ALTER TABLE rooms ALTER COLUMN match_name DROP NOT NULL"))
+            await db.execute(text(
+                "ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_type VARCHAR(10) NOT NULL DEFAULT 'match'"
+            ))
+            await db.execute(text(
+                "ALTER TABLE rooms ADD COLUMN IF NOT EXISTS topic VARCHAR(100)"
+            ))
+            await db.execute(text(
+                "ALTER TABLE rooms ADD COLUMN IF NOT EXISTS created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL"
+            ))
+            await db.execute(text(
+                "ALTER TABLE rooms ADD COLUMN IF NOT EXISTS moderation_status VARCHAR(20) NOT NULL DEFAULT 'approved'"
+            ))
+            await db.execute(text(
+                "ALTER TABLE rooms ADD COLUMN IF NOT EXISTS moderation_reason VARCHAR(500)"
+            ))
+            await db.execute(text("""
+                DO $$
+                BEGIN
+                  IF NOT EXISTS (
+                    SELECT 1 FROM information_schema.table_constraints
+                    WHERE constraint_name = 'rooms_room_type_check'
+                  ) THEN
+                    ALTER TABLE rooms
+                      ADD CONSTRAINT rooms_room_type_check CHECK (room_type IN ('match','topic'));
+                  END IF;
+
+                  IF NOT EXISTS (
+                    SELECT 1 FROM information_schema.table_constraints
+                    WHERE constraint_name = 'rooms_moderation_status_check'
+                  ) THEN
+                    ALTER TABLE rooms
+                      ADD CONSTRAINT rooms_moderation_status_check
+                        CHECK (moderation_status IN ('approved','pending','rejected'));
+                  END IF;
+                END $$;
+            """))
+            await db.execute(text(
+                "CREATE INDEX IF NOT EXISTS idx_rooms_type_status_created ON rooms (room_type, status, created_at)"
+            ))
+            await db.execute(text(
+                "CREATE INDEX IF NOT EXISTS idx_rooms_creator_created ON rooms (created_by_user_id, created_at) WHERE created_by_user_id IS NOT NULL"
+            ))
+            await db.commit()
+            print("rooms topic-room columns ensured")
+    except Exception as e:
+        print(f"rooms topic-room migration failed: {e}")
+
     asyncio.create_task(score_poller())
     asyncio.create_task(room_sync())
     asyncio.create_task(auto_close_past_rooms())
