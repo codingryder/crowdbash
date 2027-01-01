@@ -242,7 +242,7 @@ export function AdminPage() {
         {/* ═══ TAB: ALL ROOMS ═══ */}
         {tab === 'rooms' && (
           <div>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
               {['', 'open', 'locked', 'closed'].map(s => (
                 <button key={s} onClick={() => setFilterStatus(s)} style={{
                   padding: '6px 16px', fontSize: 12, fontWeight: 600, borderRadius: 20,
@@ -253,6 +253,32 @@ export function AdminPage() {
                   {s || 'All Status'}
                 </button>
               ))}
+              {rooms.some(r => r.sport === 'cricket') && (
+                <button
+                  onClick={async () => {
+                    const count = rooms.filter(r => r.sport === 'cricket').length;
+                    if (!confirm(`Delete all ${count} admin-created cricket room(s)? User-created topic rooms are safe.`)) return;
+                    try {
+                      const token = localStorage.getItem('crowdbash_admin_token');
+                      const base = import.meta.env.VITE_API_URL || '';
+                      const res = await axios.post<{ deleted: number }>(
+                        `${base}/api/admin/rooms/bulk-delete`,
+                        { sport: 'cricket' },
+                        { headers: { Authorization: `Bearer ${token}` } },
+                      );
+                      setCreateMsg(`Purged ${res.data?.deleted ?? '?'} admin cricket rooms.`);
+                      await fetchRooms(undefined, filterStatus || undefined);
+                    } catch (e) {
+                      const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+                      setCreateMsg(`Purge failed: ${detail || 'unknown error'}`);
+                    }
+                  }}
+                  style={{ marginLeft: 'auto', padding: '6px 16px', fontSize: 12, fontWeight: 700, borderRadius: 20, background: 'rgba(240,82,82,0.08)', color: 'var(--red)', border: '1px solid rgba(240,82,82,0.3)', cursor: 'pointer' }}
+                  title="One-shot cleanup of fantasy-era admin-created cricket rooms."
+                >
+                  Purge admin cricket rooms
+                </button>
+              )}
             </div>
 
             {loading ? (
