@@ -53,9 +53,10 @@ export function TermsAcceptModal() {
 
         <div className="px-6 py-5 text-[13px]" style={{ color: 'var(--text2)', lineHeight: 1.65 }}>
           <p style={{ marginBottom: 12 }}>
-            Crowdbash is a <strong>free-to-play, skill-based</strong> sports
-            fan-engagement game. There are no entry fees, no real-money
-            stakes, and no winnings pool. Bashpoints have no monetary value.
+            Crowdbash is a platform for <strong>live voice rooms</strong> — on
+            anything, with a special focus on football watchalongs. Listening
+            is free and needs no account. If you join the stage, what you say
+            is heard live by everyone in the room.
           </p>
 
           <label className="flex items-start gap-2 cursor-pointer mt-4" style={{ fontSize: 13 }}>
