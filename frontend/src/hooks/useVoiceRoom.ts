@@ -200,8 +200,27 @@ export function useVoiceRoom(roomId: string | undefined) {
   const toggleMic = useCallback(async () => {
     const lp = roomRef.current?.localParticipant;
     if (!lp) return;
+    const turningOn = !lp.isMicrophoneEnabled;
+    // The Permissions API, where it's available, catches a denied mic before
+    // LiveKit does — which otherwise flips isMicrophoneEnabled to true even
+    // though no track actually publishes, leaving the UI saying "Mic is on".
+    if (turningOn && 'permissions' in navigator) {
+      try {
+        const p = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+        if (p.state === 'denied') {
+          setNotice('Microphone is blocked. Click the lock icon next to the URL and allow the microphone, then reload.');
+          return;
+        }
+      } catch { /* permissions API missing this query on Firefox/Safari — fall through */ }
+    }
     try {
-      await lp.setMicrophoneEnabled(!lp.isMicrophoneEnabled);
+      await lp.setMicrophoneEnabled(turningOn);
+      // Guard against a silent failure: if we asked to turn on but no audio
+      // track ended up published, the OS-level permission most likely dropped.
+      if (turningOn && !lp.getTrackPublications().some((t: { kind: string; track?: unknown }) => t.kind === 'audio' && t.track)) {
+        await lp.setMicrophoneEnabled(false);
+        setNotice('Microphone is blocked. Check your browser and system mic permissions, then try again.');
+      }
     } catch {
       setNotice('Allow microphone access in your browser to talk.');
     }
