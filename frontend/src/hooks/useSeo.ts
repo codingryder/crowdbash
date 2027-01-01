@@ -8,7 +8,7 @@ type JsonLd = Record<string, unknown> | Record<string, unknown>[];
 interface SeoConfig {
   title?: string;
   description?: string;
-  /** Path part of the canonical URL, e.g. "/games" or "/room/abc". Defaults to current location. */
+  /** Path part of the canonical URL, e.g. "/" or "/room/abc". Defaults to current location. */
   path?: string;
   /** Absolute or root-relative image URL. Defaults to /og.png. */
   image?: string;

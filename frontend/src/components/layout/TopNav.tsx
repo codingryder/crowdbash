@@ -29,7 +29,9 @@ export function TopNav() {
 
       {/* Right */}
       <div className="flex items-center gap-2.5">
-        <Link to="/games" className="text-[13px] px-1 no-underline hidden md:block" style={{ color: 'var(--muted)' }}>{FANTASY_ENABLED ? 'Games' : 'Matches'}</Link>
+        {FANTASY_ENABLED && (
+          <Link to="/games" className="text-[13px] px-1 no-underline hidden md:block" style={{ color: 'var(--muted)' }}>Games</Link>
+        )}
         {user ? (
           <>
             {FANTASY_ENABLED && balance !== null && (

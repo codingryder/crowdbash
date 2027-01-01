@@ -4,7 +4,6 @@ import { Footer } from './components/layout/Footer';
 import { AuthModal } from './components/auth/AuthModal';
 import { TermsAcceptModal } from './components/auth/TermsAcceptModal';
 import { HomePage } from './pages/HomePage';
-import { GamesPage } from './pages/GamesPage';
 import { LeaguePage } from './pages/LeaguePage';
 import { CrowdbashRoomPage } from './pages/CrowdbashRoomPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
@@ -31,7 +30,10 @@ function AppContent() {
         <Routes>
           <Route path="/" element={FANTASY_ENABLED ? <HomePage /> : <WatchHomePage />} />
           <Route path="/start-room" element={FANTASY_ENABLED ? <Navigate to="/" replace /> : <StartRoomPage />} />
-          <Route path="/games" element={<GamesPage />} />
+          {/* /games existed under fantasy. In the voice-rooms pivot, discovery
+              lives on the landing page, so old bookmarks and marketing links
+              bounce there instead of 404ing. */}
+          <Route path="/games" element={<Navigate to="/" replace />} />
           <Route path="/league/:leagueName" element={<LeaguePage />} />
           <Route path="/room/:roomId" element={FANTASY_ENABLED ? <CrowdbashRoomPage /> : <WatchRoomPage />} />
           <Route path="/leaderboard" element={FANTASY_ENABLED ? <LeaderboardPage /> : <Navigate to="/" replace />} />

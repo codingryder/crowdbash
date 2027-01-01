@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 import { useSeo } from '../hooks/useSeo';
@@ -11,7 +11,11 @@ const MAX_LEN = 80;
 export function StartRoomPage() {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
-  const [topic, setTopic] = useState('');
+  const [params] = useSearchParams();
+  // Landing page cards (hot topics, upcoming matches) seed the input with
+  // ?topic=… so a visitor who already picked an idea isn't asked for it again.
+  const seed = (params.get('topic') || '').slice(0, MAX_LEN);
+  const [topic, setTopic] = useState(seed);
   const [err, setErr] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
