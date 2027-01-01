@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 import { useSeo } from '../hooks/useSeo';
+import { useAuthStore } from '../store/authStore';
 
 const FONT = "'Cabinet Grotesk', sans-serif";
 const MAX_LEN = 80;
 
 export function StartRoomPage() {
-  const { user, isLoading, openAuthModal } = useAuth();
+  const { user, isLoading } = useAuth();
   const navigate = useNavigate();
   const [topic, setTopic] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -20,9 +21,12 @@ export function StartRoomPage() {
     path: '/start-room',
   });
 
+  // Open the auth modal when the user isn't signed in. Reads the store's
+  // setter directly so the effect deps stay stable (useAuth returns fresh
+  // function refs each render, which looped the effect).
   useEffect(() => {
-    if (!isLoading && !user) openAuthModal();
-  }, [isLoading, user, openAuthModal]);
+    if (!isLoading && !user) useAuthStore.getState().setShowAuthModal(true);
+  }, [isLoading, user]);
 
   if (isLoading) {
     return (
