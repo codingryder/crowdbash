@@ -185,7 +185,7 @@ export function VoiceStage({ voice, signedIn, isFootball, isTopic, onSignIn, onR
             {signedIn ? 'Rejoin to talk' : 'Sign in to talk'}
           </button>
         )}
-        {(isHost || !onStage) && (
+        {!isTopic && (isHost || !onStage) && (
           <button
             onClick={() => setShowSync((v) => !v)}
             aria-expanded={showSync}
@@ -202,11 +202,11 @@ export function VoiceStage({ voice, signedIn, isFootball, isTopic, onSignIn, onR
         )}
       </div>
 
-      {showSync && (isHost || !onStage) && (
+      {showSync && !isTopic && (isHost || !onStage) && (
         <SyncPanel voice={voice} isHost={isHost} isFootball={isFootball} onDone={() => setShowSync(false)} />
       )}
 
-      {onStage && (
+      {onStage && !isTopic && (
         <div className="text-center" style={{ marginTop: 12, fontSize: 12, color: 'var(--text2)', lineHeight: 1.5 }}>
           Use headphones so the match commentary doesn't leak in.
           {me?.role === 'speaker' && ' You hear everyone live here, so goals may reach you early.'}
