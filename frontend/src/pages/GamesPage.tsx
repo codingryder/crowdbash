@@ -97,7 +97,12 @@ type Tab = 'cricket' | 'football' | 'rooms';
 
 export function GamesPage() {
   const [searchParams] = useSearchParams();
-  const initialTab: Tab = (searchParams.get('sport') || (FANTASY_ENABLED ? 'cricket' : 'football')) === 'football' ? 'football' : 'cricket';
+  // Football is the default post-pivot — the voice-rooms launch centres on
+  // football watchalongs. Cricket stays available to anyone who asks for it.
+  const requestedSport = searchParams.get('sport');
+  const initialTab: Tab = requestedSport === 'cricket' ? 'cricket'
+    : requestedSport === 'football' ? 'football'
+    : FANTASY_ENABLED ? 'cricket' : 'football';
   const [tab, setTab] = useState<Tab>(initialTab);
 
   // Live Matches state
@@ -149,14 +154,20 @@ export function GamesPage() {
 
   useSeo({
     title: !FANTASY_ENABLED
-      ? 'Live scores, fixtures and watchalong rooms | Crowdbash'
+      ? tab === 'rooms'
+        ? 'Live watchalong rooms — football & cricket | Crowdbash'
+        : tab === 'football'
+          ? 'Football fixtures and live watchalong rooms | Crowdbash'
+          : 'Cricket fixtures and live watchalong rooms | Crowdbash'
       : tab === 'football'
         ? 'Live & upcoming fantasy football matches | Crowdbash'
         : tab === 'rooms'
           ? 'Free fantasy rooms — cricket & football leagues | Crowdbash'
           : 'Live & upcoming fantasy cricket matches | Crowdbash',
     description: !FANTASY_ENABLED
-      ? 'Live scores and fixtures for football and cricket. Join a voice room and watch along with other fans.'
+      ? tab === 'rooms'
+        ? 'Live voice watchalongs running right now, plus rooms opening before the next match. Drop in free — no sign-in needed to listen.'
+        : `Live scores and upcoming ${activeSport} fixtures. Tap any match with an open room to join a live voice watchalong with other fans.`
       : tab === 'football'
         ? 'Browse live and upcoming fantasy football matches across the Premier League, La Liga, Champions League and more. Pick your squad and play free.'
         : tab === 'rooms'
@@ -255,7 +266,9 @@ export function GamesPage() {
             <div>
               <h1 style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 38, fontWeight: 900, letterSpacing: '-1.5px', marginBottom: 4 }}>{FANTASY_ENABLED ? 'Games' : 'Matches'}</h1>
               <div className="text-[13px]" style={{ color: 'var(--muted)' }}>
-                {!FANTASY_ENABLED && (tab === 'rooms' ? 'Watchalong rooms open now' : 'Live scores and upcoming matches')}
+                {!FANTASY_ENABLED && tab === 'rooms' && 'Live voice watchalongs, in progress and opening soon'}
+                {!FANTASY_ENABLED && tab === 'cricket' && 'Cricket fixtures — tap a match with an open room to join the watchalong'}
+                {!FANTASY_ENABLED && tab === 'football' && 'Football fixtures — tap a match with an open room to join the watchalong'}
                 {FANTASY_ENABLED && tab === 'cricket' && '🆓 Free to play · 🏏 Cricket — live scores & upcoming matches'}
                 {FANTASY_ENABLED && tab === 'football' && '🆓 Free to play · ⚽ Football — live scores & upcoming matches'}
                 {FANTASY_ENABLED && tab === 'rooms' && '🆓 Free to play · 🏟️ Fantasy rooms — build your team & compete'}
@@ -404,7 +417,16 @@ export function GamesPage() {
               <div className="text-center py-20">
                 <div className="text-3xl mb-4">{activeSport === 'cricket' ? '🏏' : '⚽'}</div>
                 <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 18, fontWeight: 800, marginBottom: 4 }}>No {activeSport} matches right now</div>
-                <div className="text-[13px]" style={{ color: 'var(--muted)' }}>Live scores and upcoming fixtures appear here</div>
+                <div className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                  {FANTASY_ENABLED ? 'Live scores and upcoming fixtures appear here' : 'Live scores and fixtures appear here. In the meantime, start a voice room on anything.'}
+                </div>
+                {!FANTASY_ENABLED && (
+                  <div className="mt-6">
+                    <Link to="/start-room" className="btn btn-primary no-underline" style={{ padding: '10px 22px', fontSize: 13 }}>
+                      Start a room →
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -438,8 +460,19 @@ export function GamesPage() {
             {!roomsLoading && allRooms.length === 0 && (
               <div className="text-center py-20">
                 <div className="text-3xl mb-4">🏟️</div>
-                <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 18, fontWeight: 800, marginBottom: 4 }}>No rooms available</div>
-                <div className="text-[13px]" style={{ color: 'var(--muted)' }}>{FANTASY_ENABLED ? 'Fantasy game rooms will appear here when the admin creates them' : 'Watchalong rooms will appear here before the next match'}</div>
+                <div style={{ fontFamily: "'Cabinet Grotesk', sans-serif", fontSize: 18, fontWeight: 800, marginBottom: 4 }}>
+                  {FANTASY_ENABLED ? 'No rooms available' : 'No watchalong rooms open right now'}
+                </div>
+                <div className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                  {FANTASY_ENABLED ? 'Fantasy game rooms will appear here when the admin creates them' : 'Watchalong rooms open before the next match. Or start your own room on any topic — it goes live in seconds.'}
+                </div>
+                {!FANTASY_ENABLED && (
+                  <div className="mt-6">
+                    <Link to="/start-room" className="btn btn-primary no-underline" style={{ padding: '10px 22px', fontSize: 13 }}>
+                      Start a room →
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
           </>
