@@ -136,8 +136,8 @@ async def list_all_rooms(
     _admin: str = Depends(get_admin_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List only admin-created rooms."""
-    query = select(Room).where(Room.admin_created == True).order_by(Room.created_at.desc())
+    """List every room — admin-created watchalongs AND user-created topic rooms."""
+    query = select(Room).order_by(Room.created_at.desc())
     if sport:
         query = query.where(Room.sport == sport)
     if status:
@@ -157,6 +157,11 @@ async def list_all_rooms(
             "match_date": str(r.match_date) if r.match_date else None,
             "fan_count": r.fan_count,
             "created_at": str(r.created_at) if r.created_at else None,
+            "room_type": getattr(r, "room_type", "match"),
+            "topic": getattr(r, "topic", None),
+            "created_by_user_id": (
+                str(r.created_by_user_id) if getattr(r, "created_by_user_id", None) else None
+            ),
             "edit_window_closes_at": (
                 r.edit_window_closes_at.isoformat() if r.edit_window_closes_at else None
             ),
@@ -615,6 +620,32 @@ async def delete_room(
     await db.execute(delete(Room).where(Room.id == _uuid_mod.UUID(room_id)))
     await db.commit()
     return {"deleted": room_id}
+
+
+@router.post("/rooms/bulk-delete")
+async def bulk_delete_rooms(
+    body: dict,
+    _admin: str = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Bulk-delete admin-created rooms matching a sport, for cleaning up
+    post-pivot leftovers. Accepts {"sport": "cricket"} (or "football",
+    etc.). Only affects admin_created rooms — user-created topic rooms
+    are left alone. Returns the count that went.
+    """
+    sport = (body or {}).get("sport")
+    if not sport or not isinstance(sport, str):
+        raise HTTPException(status_code=400, detail="sport is required")
+    ids_result = await db.execute(
+        select(Room.id).where(Room.admin_created == True, Room.sport == sport)
+    )
+    ids = [row[0] for row in ids_result.all()]
+    if not ids:
+        return {"deleted": 0, "sport": sport}
+    await db.execute(delete(Room).where(Room.id.in_(ids)))
+    await db.commit()
+    return {"deleted": len(ids), "sport": sport}
 
 
 # ── Cache flush (admin escape hatch for stale ESPN/Gemini caches) ──
